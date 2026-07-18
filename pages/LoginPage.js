@@ -1,19 +1,45 @@
+// @ts-check
 const { expect } = require('@playwright/test');
+const { BasePage } = require('./BasePage');
 
-class LoginPage {
+const LOGIN_URL = 'https://registry.nsr.openg2p.org/';
+
+class LoginPage extends BasePage {
   /** @param {import('@playwright/test').Page} page */
   constructor(page) {
-    this.page = page;
-    this.username = page.locator('#username');
-    this.password = page.locator('#password');
-    this.loginButton = page.locator('[name="login"]');
-    this.errorMessage = page.locator('.kc-feedback-text, #input-error, [role="alert"]');
+    super(page);
+
+    this.locators = {
+      ...this.locators,
+      usernameInput: '#username',
+      passwordInput: '#password',
+      loginButton: '[name="login"]',
+      errorMessage: '.kc-feedback-text, #input-error, [role="alert"]',
+    };
+  }
+
+  get username() {
+    return this.page.locator(this.locators.usernameInput);
+  }
+
+  get password() {
+    return this.page.locator(this.locators.passwordInput);
+  }
+
+  get loginButton() {
+    return this.page.locator(this.locators.loginButton);
+  }
+
+  get errorMessage() {
+    return this.page.locator(this.locators.errorMessage);
   }
 
   async open() {
-    await this.page.goto('https://registry.nsr.openg2p.org/');
+    await this.page.goto(LOGIN_URL);
+    await this.waitForPageReady();
   }
 
+  /** @param {string} username @param {string} password */
   async login(username, password) {
     await this.username.fill(username);
     await this.password.fill(password);
@@ -36,6 +62,7 @@ class LoginPage {
     return (await this.errorMessage.first().textContent())?.trim();
   }
 
+  /** @param {string} [expectedMessage] */
   async assertLoginFailed(expectedMessage) {
     await expect(this.username).toBeVisible();
     await expect(this.password).toBeVisible();
@@ -45,4 +72,6 @@ class LoginPage {
     }
     await expect(this.page).not.toHaveURL(/registry\.nsr\.openg2p\.org\/en/);
   }
-}module.exports = { LoginPage };
+}
+
+module.exports = { LoginPage };
