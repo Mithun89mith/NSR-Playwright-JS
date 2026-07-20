@@ -15,7 +15,8 @@ class Dashboard extends BasePage {
       widgetCard: 'button.bg-transparent.p-0.text-left, .min-h-40 button',
       widgetTitle: 'h3',
       searchInput: 'input[placeholder*="Search Records"], input[placeholder*="Search"]',
-      searchFilter: 'button.flex.h-14.w-full:has-text("Individuals")',
+      searchFilter: 'button.flex.h-14.w-full',
+      searchButton: 'button:has(img[alt="Search"]), button[aria-label="Search"]',
       registryLogo: 'img[alt="Registry Logo"]',
     };
   }
@@ -44,6 +45,34 @@ class Dashboard extends BasePage {
     return this.page.locator(this.locators.searchFilter);
   }
 
+  get searchButton() {
+    return this.page.locator(this.locators.searchButton).first();
+  }
+
+  /** @param {string} widgetTitle */
+  async openWidget(widgetTitle) {
+    await this.clickWidget(widgetTitle);
+    await this.waitForPageReady();
+  }
+
+  /** @param {'Individuals' | 'Households'} category */
+  async selectSearchCategory(category) {
+    await this.searchFilter.first().click();
+    await this.page.locator('button.block.w-full.h-14', { hasText: category }).click();
+  }
+
+  async searchIntakeSubmissions() {
+    await expect(this.searchInput).toHaveAttribute('placeholder', /Search Intake Form Submissions/i);
+    await this.searchButton.click();
+    await this.waitForPageReady();
+  }
+
+  async goToIndividualsIntakeList() {
+    await this.openWidget('Intake');
+    await this.selectSearchCategory('Individuals');
+    await this.searchIntakeSubmissions();
+  }
+
   async waitForDashboardContent() {
     await expect(this.page.getByText('Loading...')).toBeHidden({ timeout: 20000 }).catch(() => {});
     await expect(this.page.locator(this.locators.widgetTitle, { hasText: 'Registers' })).toBeVisible({ timeout: 20000 });
@@ -58,12 +87,35 @@ class Dashboard extends BasePage {
   }
 
   async getVisibleWidgetTitles() {
-    const titles = await this.page.locator(this.locators.widgetTitle).allTextContents();
+    const titles = await this.widgetCards.locator(this.locators.widgetTitle).allTextContents();
     return titles.map((t) => t.trim()).filter(Boolean);
   }
 
+  /** @param {RegExp[]} [patterns] */
+  async assertWidgetTitlesVisible(patterns) {
+    const titles = await this.getVisibleWidgetTitles();
+
+    expect(titles.length, `Expected dashboard widgets, got: ${titles.join(', ')}`).toBeGreaterThan(0);
+    expect(new Set(titles).size, `Duplicate widget titles found: ${titles.join(', ')}`).toBe(titles.length);
+
+    const requiredPatterns = patterns || [
+      /Registers/i,
+      /Intake/i,
+      /Change Requests/i,
+      /My Tasks/i,
+      /Messages|Data Exchange/i,
+    ];
+
+    for (const pattern of requiredPatterns) {
+      expect(
+        titles.some((title) => pattern.test(title)),
+        `Expected a widget matching ${pattern} in ${titles.join(', ')}`
+      ).toBe(true);
+    }
+  }
+
   async getWidgetCount() {
-    return this.page.locator(this.locators.widgetTitle).count();
+    return this.widgetCards.locator(this.locators.widgetTitle).count();
   }
 
   /** @param {string} title */

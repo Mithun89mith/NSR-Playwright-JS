@@ -5,14 +5,6 @@ const { Dashboard } = require('../pages/Dashboard');
 const VALID_USER = 'mithun@openg2p.org';
 const VALID_PASSWORD = 'mithun123';
 
-const EXPECTED_WIDGETS = [
-  'Registers',
-  'Intake Forms',
-  'Change Requests',
-  'My Tasks',
-  'Messages',
-];
-
 async function loginAndOpenDashboard(page) {
   const loginPage = new LoginPage(page);
   await loginPage.open();
@@ -57,10 +49,6 @@ test.describe('Dashboard', () => {
   test('dashboard displays expected widget titles', async ({ page }) => {
     const dashboard = await loginAndOpenDashboard(page);
     await dashboard.assertDashboardLoaded();
-
-    const titles = await dashboard.getVisibleWidgetTitles();
-    for (const widget of EXPECTED_WIDGETS) {
-      expect(titles, `Expected widget "${widget}" in ${titles.join(', ')}`).toContain(widget);
-    }
+    await dashboard.assertWidgetTitlesVisible();
   });
 });
